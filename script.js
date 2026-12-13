@@ -1,4 +1,20 @@
 document.addEventListener("DOMContentLoaded", () => {
+  // Keep the mobile hero copy above the portrait at every breakpoint.
+  const headerContainer = document.querySelector("#header .container");
+  const headerText = document.querySelector(".header-text");
+  const headerImage = document.querySelector(".header-image");
+
+  function updateHeroOrder() {
+    if (!headerContainer || !headerText || !headerImage) return;
+    if (window.matchMedia("(max-width: 768px)").matches) {
+      headerContainer.insertBefore(headerText, headerImage);
+    } else {
+      headerContainer.insertBefore(headerImage, headerText);
+    }
+  }
+  updateHeroOrder();
+  window.addEventListener("resize", updateHeroOrder);
+
   // 1. About Section Tabs
   const tabLinks = document.querySelectorAll(".tab-links");
   const tabContents = document.querySelectorAll(".tab-contains");
@@ -12,6 +28,25 @@ document.addEventListener("DOMContentLoaded", () => {
       const targetId = link.getAttribute("data-tab");
       document.getElementById(targetId).classList.add("active-tab");
     });
+
+    // Convert keyboard-focusable text tabs into real tab buttons
+    tabLinks.forEach((link) => {
+      link.setAttribute("role", "tab");
+      link.setAttribute("tabindex", link.classList.contains("active-link") ? "0" : "-1");
+    });
+
+    tabLinks.forEach((link) => {
+      link.addEventListener("keydown", (event) => {
+        if (event.key !== "ArrowRight" && event.key !== "ArrowLeft") return;
+        const links = [...tabLinks];
+        const currentIndex = links.indexOf(link);
+        const nextIndex = event.key === "ArrowRight"
+          ? (currentIndex + 1) % links.length
+          : (currentIndex - 1 + links.length) % links.length;
+        links[nextIndex].focus();
+        links[nextIndex].click();
+      });
+    });
   });
 
   // 2. Mobile Side Menu
@@ -20,10 +55,35 @@ document.addEventListener("DOMContentLoaded", () => {
   const closeMenu = document.getElementById("close-menu");
 
   if (openMenu && closeMenu && sideMenu) {
-    openMenu.addEventListener("click", () => (sideMenu.style.right = "0"));
-    closeMenu.addEventListener("click", () => (sideMenu.style.right = "-220px"));
+    openMenu.setAttribute("role", "button");
+    openMenu.setAttribute("tabindex", "0");
+    closeMenu.setAttribute("role", "button");
+    closeMenu.setAttribute("tabindex", "0");
+    openMenu.setAttribute("aria-expanded", "false");
+
+    const openSideMenu = () => {
+      sideMenu.style.right = "0";
+      openMenu.setAttribute("aria-expanded", "true");
+      closeMenu.focus();
+    };
+    const closeSideMenu = () => {
+      sideMenu.style.right = "-220px";
+      openMenu.setAttribute("aria-expanded", "false");
+    };
+
+    openMenu.addEventListener("click", openSideMenu);
+    openMenu.addEventListener("keydown", (event) => {
+      if (event.key === "Enter" || event.key === " ") openSideMenu();
+    });
+    closeMenu.addEventListener("click", closeSideMenu);
+    closeMenu.addEventListener("keydown", (event) => {
+      if (event.key === "Enter" || event.key === " ") closeSideMenu();
+    });
     sideMenu.querySelectorAll("a").forEach((anchor) => {
-      anchor.addEventListener("click", () => (sideMenu.style.right = "-220px"));
+      anchor.addEventListener("click", closeSideMenu);
+    });
+    document.addEventListener("keydown", (event) => {
+      if (event.key === "Escape") closeSideMenu();
     });
   }
 
