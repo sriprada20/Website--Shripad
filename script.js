@@ -6,7 +6,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
   function updateHeroOrder() {
     if (!headerContainer || !headerText || !headerImage) return;
-    if (window.matchMedia("(max-width: 768px)").matches) {
+    if (window.matchMedia("(max-width: 640px)").matches) {
       headerContainer.insertBefore(headerText, headerImage);
     } else {
       headerContainer.insertBefore(headerImage, headerText);
@@ -14,6 +14,27 @@ document.addEventListener("DOMContentLoaded", () => {
   }
   updateHeroOrder();
   window.addEventListener("resize", updateHeroOrder);
+
+  function updateSmallScreenLayout() {
+    const isSmall = window.matchMedia("(max-width: 640px)").matches;
+    document.querySelectorAll(".about-col-1, .about-col-2, .contact-left, .contact-right, .col").forEach((element) => {
+      if (isSmall) {
+        element.style.width = "100%";
+        element.style.maxWidth = "100%";
+        element.style.minWidth = "0";
+      } else {
+        element.style.removeProperty("width");
+        element.style.removeProperty("max-width");
+        element.style.removeProperty("min-width");
+      }
+    });
+    document.querySelectorAll("#about .row, #contact .row, #skills-section .row").forEach((row) => {
+      if (isSmall) row.style.flexDirection = "column";
+      else row.style.removeProperty("flex-direction");
+    });
+  }
+  updateSmallScreenLayout();
+  window.addEventListener("resize", updateSmallScreenLayout);
 
   // 1. About Section Tabs
   const tabLinks = document.querySelectorAll(".tab-links");
@@ -55,6 +76,9 @@ document.addEventListener("DOMContentLoaded", () => {
   const closeMenu = document.getElementById("close-menu");
 
   if (openMenu && closeMenu && sideMenu) {
+    const isDesktopNavigation = window.matchMedia("(min-width: 1025px)").matches;
+    sideMenu.style.visibility = isDesktopNavigation ? "visible" : "hidden";
+    sideMenu.classList.toggle("menu-open", isDesktopNavigation);
     openMenu.setAttribute("role", "button");
     openMenu.setAttribute("tabindex", "0");
     closeMenu.setAttribute("role", "button");
@@ -62,14 +86,29 @@ document.addEventListener("DOMContentLoaded", () => {
     openMenu.setAttribute("aria-expanded", "false");
 
     const openSideMenu = () => {
-      sideMenu.style.right = "0";
+      sideMenu.classList.add("menu-open");
+      sideMenu.style.visibility = "visible";
       openMenu.setAttribute("aria-expanded", "true");
       closeMenu.focus();
     };
     const closeSideMenu = () => {
-      sideMenu.style.right = "-220px";
+      sideMenu.classList.remove("menu-open");
+      sideMenu.style.visibility = "hidden";
       openMenu.setAttribute("aria-expanded", "false");
     };
+    const syncNavigationMode = () => {
+      const isDesktop = window.matchMedia("(min-width: 1025px)").matches;
+      if (isDesktop) {
+        sideMenu.classList.add("menu-open");
+        sideMenu.style.visibility = "visible";
+        openMenu.setAttribute("aria-expanded", "false");
+      } else {
+        sideMenu.classList.remove("menu-open");
+        sideMenu.style.visibility = "hidden";
+        openMenu.setAttribute("aria-expanded", "false");
+      }
+    };
+    window.addEventListener("resize", syncNavigationMode);
 
     openMenu.addEventListener("click", openSideMenu);
     openMenu.addEventListener("keydown", (event) => {
@@ -200,18 +239,22 @@ document.addEventListener("DOMContentLoaded", () => {
     }, 450);
   }
 
-  aiForm.addEventListener("submit", (e) => {
-    e.preventDefault();
-    const text = aiInput.value;
-    aiInput.value = "";
-    handleUserQuery(text);
-  });
-
-  suggestionChips.forEach((chip) => {
-    chip.addEventListener("click", () => {
-      handleUserQuery(chip.getAttribute("data-query"));
+  if (aiForm && aiInput) {
+    aiForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const text = aiInput.value;
+      aiInput.value = "";
+      handleUserQuery(text);
     });
-  });
+  }
+
+  if (suggestionChips) {
+    suggestionChips.forEach((chip) => {
+      chip.addEventListener("click", () => {
+        handleUserQuery(chip.getAttribute("data-query"));
+      });
+    });
+  }
 
   // 5. Contact Form Submission Feedback
   const contactForm = document.getElementById("contact-form");
